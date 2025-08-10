@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, generateUID, generateQRData, updateQueueSummary } from '../lib/supabase';
+import { supabase, generateUID, getNextTokenNumber } from '../lib/supabase';
 import { ClinicSettings } from '../types';
 import { User, Phone, FileText, CreditCard, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -62,20 +62,7 @@ export const BookingPage: React.FC = () => {
 
     try {
       // Get next token number
-      const today = new Date().toISOString().split('T')[0];
-      const { data: existingVisits, error: countError } = await supabase
-        .from('visits')
-        .select('token_number')
-        .gte('created_at', `${today}T00:00:00.000Z`)
-        .lt('created_at', `${today}T23:59:59.999Z`)
-        .order('token_number', { ascending: false })
-        .limit(1);
-
-      if (countError) throw countError;
-
-      const tokenNumber = existingVisits && existingVisits.length > 0 
-        ? existingVisits[0].token_number + 1 
-        : 1;
+      const tokenNumber = await getNextTokenNumber();
       const uid = generateUID(tokenNumber);
 
       // Get clinic settings for payment amount
@@ -119,16 +106,12 @@ export const BookingPage: React.FC = () => {
 
       if (error) throw error;
 
-      // Update queue summary
-      await updateQueueSummary();
-
       // If online payment, redirect to payment (simulated)
       if (formData.payment_method === 'online') {
-        // Simulate payment success for demo
+        // Payment is already marked as paid above for demo
         const { error: paymentError } = await supabase
           .from('visits')
           .update({ 
-            payment_status: 'paid',
             payment_id: `pay_${Date.now()}`,
             updated_at: new Date().toISOString()
           })

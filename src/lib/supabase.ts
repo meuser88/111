@@ -37,50 +37,30 @@ export const parseQRData = (qrData: string): { uid: string; visitId: string } | 
   }
 };
 
-// Update queue summary
+// Update queue summary - now handled by database trigger
 export const updateQueueSummary = async () => {
+  // The database trigger automatically updates queue summary
+  // This function is kept for compatibility but does nothing
+  return Promise.resolve();
+};
+
+// Get next token number for today
+export const getNextTokenNumber = async (): Promise<number> => {
   try {
     const today = new Date().toISOString().split('T')[0];
-    
-    // Get today's visit counts
-    const { data: visits, error: visitsError } = await supabase
+    const { data, error } = await supabase
       .from('visits')
-      .select('visit_status, payment_status, payment_amount')
+      .select('token_number')
       .gte('created_at', `${today}T00:00:00.000Z`)
-      .lt('created_at', `${today}T23:59:59.999Z`);
+      .lt('created_at', `${today}T23:59:59.999Z`)
+      .order('token_number', { ascending: false })
+      .limit(1);
 
-    if (visitsError) throw visitsError;
-
-    const totalAppointments = visits?.length || 0;
-    const totalWaiting = visits?.filter(v => ['upcoming', 'arrived'].includes(v.visit_status)).length || 0;
-    const totalCompleted = visits?.filter(v => v.visit_status === 'completed').length || 0;
-    const totalCancelled = visits?.filter(v => ['cancelled', 'no_show'].includes(v.visit_status)).length || 0;
-    const totalRevenue = visits?.filter(v => v.payment_status === 'paid').reduce((sum, v) => sum + (v.payment_amount || 500), 0) || 0;
-    const estimatedWaitTime = totalWaiting * 15;
-
-    // Get current token
-    const currentVisit = visits?.find(v => v.visit_status === 'in_consultation');
-    const currentToken = currentVisit ? visits.find(v => v.id === currentVisit.id)?.token_number : null;
-
-    // Update queue summary
-    const { error: updateError } = await supabase
-      .from('queue_summary')
-      .upsert({
-        date: today,
-        total_appointments: totalAppointments,
-        total_waiting: totalWaiting,
-        total_completed: totalCompleted,
-        total_cancelled: totalCancelled,
-        current_token: currentToken,
-        estimated_wait_time: estimatedWaitTime,
-        total_revenue: totalRevenue,
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'date'
-      });
-
-    if (updateError) throw updateError;
+    if (error) throw error;
+    
+    return data && data.length > 0 ? data[0].token_number + 1 : 1;
   } catch (error) {
-    console.error('Error updating queue summary:', error);
+    console.error('Error getting next token number:', error);
+    return 1;
   }
 };

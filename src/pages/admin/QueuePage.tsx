@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, updateQueueSummary, parseQRData } from '../../lib/supabase';
+import { supabase, parseQRData } from '../../lib/supabase';
 import { Visit } from '../../types';
 import { QRScanner } from '../../components/QRScanner';
 import { 
@@ -101,6 +101,7 @@ export const AdminQueuePage: React.FC = () => {
         updateData.arrived_at = new Date().toISOString();
       } else if (status === 'completed') {
         updateData.completed_at = new Date().toISOString();
+        updateData.consultation_end_time = new Date().toISOString();
       } else if (status === 'in_consultation') {
         updateData.consultation_start_time = new Date().toISOString();
       } else if (status === 'cancelled') {
@@ -114,11 +115,6 @@ export const AdminQueuePage: React.FC = () => {
 
       if (error) throw error;
 
-      // Update queue summary
-      setTimeout(async () => {
-        await updateQueueSummary();
-      }, 500);
-      
       toast.success('Visit status updated successfully');
       fetchVisits();
     } catch (error) {
@@ -145,10 +141,6 @@ export const AdminQueuePage: React.FC = () => {
 
       if (error) throw error;
 
-      // Update queue summary
-      setTimeout(async () => {
-        await updateQueueSummary();
-      }, 500);
 
       toast.success('Payment status updated');
       fetchVisits();

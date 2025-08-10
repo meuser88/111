@@ -38,7 +38,9 @@ export const VisitPage: React.FC = () => {
           setVisit(null);
           return;
         }
-        throw error;
+        console.error('Error fetching visit:', error);
+        toast.error('Failed to fetch visit details');
+        return;
       }
 
       setVisit(data);

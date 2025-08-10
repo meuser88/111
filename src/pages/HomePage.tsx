@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, updateQueueSummary } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { ClinicSettings, QueueSummary } from '../types';
 import { Calendar, Clock, Users, CreditCard, ArrowRight, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -17,13 +17,10 @@ export const HomePage: React.FC = () => {
     const queueSubscription = supabase
       .channel('queue-updates')
       .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'queue_summary' },
+        { event: '*', schema: 'public', table: 'visits' },
         (payload) => {
-          console.log('Queue update:', payload);
-          setTimeout(() => {
-            updateQueueSummary();
-            fetchQueueSummary();
-          }, 1000);
+          console.log('Visits update:', payload);
+          fetchQueueSummary();
         }
       )
       .on('postgres_changes', 
@@ -69,8 +66,8 @@ export const HomePage: React.FC = () => {
       .eq('date', today)
       .single();
 
-    if (error) {
-      console.log('Queue summary not found, creating default');
+    if (error && error.code === 'PGRST116') {
+      // No queue summary found for today, create default
       setQueueSummary({
         id: '',
         date: today,
@@ -83,6 +80,8 @@ export const HomePage: React.FC = () => {
         total_revenue: 0,
         updated_at: new Date().toISOString()
       });
+    } else if (error) {
+      console.error('Error fetching queue summary:', error);
     } else {
       setQueueSummary(data);
     }

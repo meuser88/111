@@ -65,20 +65,27 @@ export const TrackPage: React.FC = () => {
         setVisit(null);
         return;
       }
-      throw error;
+      console.error('Error fetching visit:', error);
+      toast.error('Failed to fetch visit details');
+      return;
     }
 
     setVisit(data);
   };
 
   const fetchQueueSummary = async () => {
+    const today = new Date().toISOString().split('T')[0];
     const { data, error } = await supabase
       .from('queue_summary')
       .select('*')
+      .eq('date', today)
       .single();
 
-    if (error) throw error;
-    setQueueSummary(data);
+    if (error && error.code !== 'PGRST116') {
+      console.error('Error fetching queue summary:', error);
+    } else if (data) {
+      setQueueSummary(data);
+    }
   };
 
   const getStatusInfo = (status: string) => {

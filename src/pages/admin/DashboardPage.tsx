@@ -79,7 +79,7 @@ export const AdminDashboardPage: React.FC = () => {
     const completed = visits.filter(v => v.visit_status === 'completed').length;
     const totalRevenue = visits
       .filter(v => v.payment_status === 'paid')
-      .reduce((sum, v) => sum + (clinicSettings?.consultation_fee || 500), 0);
+      .reduce((sum, v) => sum + (v.payment_amount || 500), 0);
 
     setStats({ totalToday, waiting, completed, totalRevenue });
   };
